@@ -12,6 +12,19 @@ namespace ArchEmperorLib;
 
 public class OnlinePatch
 {
+	private static bool ValidateVersion(SessionInfo sesh)
+	{
+		// Match core version. True = remove room.
+		if (!sesh.Properties.ContainsKey("ArchEmperorVersion") || sesh.Properties["ArchEmperorVersion"] != MyPluginInfo.PLUGIN_VERSION) return true;
+
+		// Match manifests in room, or skip rooms without manifests if you have any.
+		if (!sesh.Properties.ContainsKey("ArchEmperorManifest") || sesh.Properties["ArchEmperorManifest"] != ModRegistry.ComputeDigest()) return true;
+
+		return false;
+	}
+
+	#region MATCHMAKING
+
 	[HarmonyPrefix]
 	[HarmonyPatch(typeof(NetworkRunner), nameof(NetworkRunner.StartGame))]
 	public static void NetRunner_StartGame(NetworkRunner __instance, ref StartGameArgs args)
@@ -56,7 +69,6 @@ public class OnlinePatch
 		if (args.SessionProperties != null) foreach (var prop in args.SessionProperties) Plugin.LogDebug($"PROP {prop.Key} : {prop.Value.ToString()}");
 
 	}
-
 
 	// [HarmonyPrefix]
 	// [HarmonyPatch(typeof(NetworkManager._JoinLobby_d__41), nameof(NetworkManager._JoinLobby_d__41.MoveNext))]
@@ -136,47 +148,9 @@ public class OnlinePatch
 		Plugin.LogDebug("OnSessionListUpdated Filtered:" + sessionList.Count);
 	}
 
-	[HarmonyPostfix]
-	[HarmonyPatch(typeof(MatchmakingUI), nameof(MatchmakingUI.DisconnectInLooby))]
-	[HarmonyPatch(typeof(MatchmakingUI), nameof(MatchmakingUI.DisconnectInSession))]
-	[HarmonyPatch(typeof(MatchmakingUI), nameof(MatchmakingUI.DisconnectInCoopSession))]
-	public static void MatchmakingUI_DisconnectInLooby(MatchmakingUI __instance)
-	{
-		__instance.CloseAll(); // Bug with JoinLobby's MoveNext patch.
-	}
-	[HarmonyPostfix]
-	[HarmonyPatch(typeof(MatchmakingUI), nameof(MatchmakingUI.IS_MoveDesigner))]
-	[HarmonyPatch(typeof(MatchmakingUI), nameof(MatchmakingUI.HideInSessionForMatchStart))]
-	public static void MatchmakingUI_HideInSession(MatchmakingUI __instance)
-	{
-		__instance.InSession_Gp.DOFade(0, 0.5f).WaitForCompletion();
-	}
-	[HarmonyPostfix]
-	[HarmonyPatch(typeof(MatchmakingUI), nameof(MatchmakingUI.CloseInLobby))]
-	public static void MatchmakingUI_CloseInLobby(MatchmakingUI __instance)
-	{
-		__instance.InLobby_Gp.DOFade(0, 0.5f).WaitForCompletion();
-	}
-	[HarmonyPostfix]
-	[HarmonyPatch(typeof(MatchmakingUI), nameof(MatchmakingUI.ShowInSession))]
-	public static void MatchmakingUI_ShowInSession(MatchmakingUI __instance)
-	{
-		__instance.mainMenu.MainMenuGp.enabled = true;
-	}
+	#endregion
+	#region SOLO MULTIPLAYER
 
-	private static bool ValidateVersion(SessionInfo sesh)
-	{
-		// Match core version. True = remove room.
-		if (!sesh.Properties.ContainsKey("ArchEmperorVersion") || sesh.Properties["ArchEmperorVersion"] != MyPluginInfo.PLUGIN_VERSION) return true;
-
-		// Match manifests in room, or skip rooms without manifests if you have any.
-		if (!sesh.Properties.ContainsKey("ArchEmperorManifest") || sesh.Properties["ArchEmperorManifest"] != ModRegistry.ComputeDigest()) return true;
-
-		return false;
-	}
-
-
-	// The following three functions enable solo multiplayer.
 	private static bool hijackPlayerCount = false;
 	[HarmonyPostfix]
 	[HarmonyPatch(typeof(NetworkManager), nameof(NetworkManager.CheckAllPlayerReady))]
@@ -206,44 +180,5 @@ public class OnlinePatch
 		return;
 	}
 
-	// public static bool SendBundleInfo(NetworkManager __instance)
-	// {
-	// 	if (__instance.IsHostOrOffline())
-	// 	{
-	// 		return true;
-	// 	}
-	// 	return false;
-	// }
-
-	// WIP, technical challenge
-	// [HarmonyPrefix]
-	// [HarmonyPatch(typeof(NetworkManager), nameof(.RPC_))]
-	private static unsafe void RPC_SendBundleManifest()
-	{
-		if (NetworkManager.ins.IsHostOrOffline()) return;
-
-		NetworkBool dummy = true;
-
-		var runner = NetworkManager.ins.networkRunner;
-
-		SimulationMessage* message = SimulationMessage.Allocate(NetworkManager.ins.networkRunner.Simulation, 12); // I don't know what the capacity should be.
-
-		NetworkId id = new(0);
-		if (NetworkManager.ins.mySync._object) id.Raw = (uint)NetworkManager.ins.mySync._object.Ptr;
-
-		RpcHeader header = RpcHeader.Create(id, NetworkManager.ins.mySync.ObjectIndex, 6); // Method 6? Are the methods registered as ints during compilation? Can I add my own?
-		*(RpcHeader*)(message + 1) = header;
-		message[1].Capacity = dummy._value;
-		message->Offset = 96; // For no data, appears to be 64. Capicity is also not touched then.
-
-		NetworkManager.ins.networkRunner.SendRpc(message);
-
-		// SimulationMessage message = new()
-		// {
-		// 	Capacity = 4,
-		// 	Source = NetworkManager.ins.myPlayer,
-		// 	Flags = SimulationMessage.BuiltInFlags.USER_MESSAGE & SimulationMessage.BuiltInFlags.USER_MESSAGE,
-		// 	Target =  
-		// };
-	}
+	#endregion
 }

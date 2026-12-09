@@ -9,6 +9,11 @@ public static class ModCreditsManager
 {
 	public static GameObject GenerateBlock(string guid, CreditBlock creditBlock)
 	{
+		if (Plugin.assets == null)
+		{
+			Plugin.Log.LogError("This function cannot run if ArchEmperor initialized without assets.");
+			return null;
+		}
 		try
 		{
 			GameObject tempCreditsObject = new(guid + "Credits");
@@ -86,6 +91,11 @@ public static class ModCreditsManager
 
 	public static bool AddBundlesIfAny(string guid, GameObject creditsObject)
 	{
+		if (Plugin.assets == null)
+		{
+			Plugin.Log.LogError("This function cannot run if ArchEmperor initialized without assets.");
+			return false;
+		}
 		try
 		{
 			var bundleProvider = ModRegistry.GetBundles(guid);

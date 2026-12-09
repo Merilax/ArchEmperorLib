@@ -112,10 +112,13 @@ namespace ArchEmperorLib.UI
 
 			if (!hasInit)
 			{
-				ModManager.Initialize();
+				if (Plugin.assets != null)
+				{
+					ModManager.Initialize();
 
-				GameObject creditBlock = GameObject.Instantiate(Plugin.assets.LoadAsset<GameObject>("ArchEmperorCredits"));
-				ModManager.SetCredits(MyPluginInfo.PLUGIN_GUID, creditBlock);
+					GameObject creditBlock = GameObject.Instantiate(Plugin.assets.LoadAsset<GameObject>("ArchEmperorCredits"));
+					ModManager.SetCredits(MyPluginInfo.PLUGIN_GUID, creditBlock);
+				}
 
 				Localization.AddTranslation(MyPluginInfo.PLUGIN_GUID, translations);
 				ModSettingsManager.AddTextRelations(MyPluginInfo.PLUGIN_GUID, settingRelations);
@@ -144,7 +147,7 @@ namespace ArchEmperorLib.UI
 
 			TextMeshProUGUI signature = signatureObj.AddComponent<TextMeshProUGUI>();
 			signature.name = "Mod Signature";
-			signature.text = "ArchEmperor " + MyPluginInfo.PLUGIN_VERSION;
+			signature.text = $"ArchEmperor {MyPluginInfo.PLUGIN_VERSION}{(Plugin.assets == null ? " [!] Missing assets!" : "")}";
 			signature.fontSize = 16;
 			signature.font = UIUtils.Fonts.mainFont;
 			signature.fontMaterial = UIUtils.Fonts.mainFontMat;
@@ -182,20 +185,26 @@ namespace ArchEmperorLib.UI
 				fadeDuration = .15f
 			};
 			button.colors = colorBlock;
-			button.onClick.AddListener((Action)(() => { ModManager.OpenModScreen(); }));
+			if (Plugin.assets != null)
+				button.onClick.AddListener((Action)(() => { ModManager.OpenModScreen(); }));
+			else
+				button.interactable = false;
 
 			// Add logo
-			GameObject logoObj = new("ModLogo");
-			logoObj.transform.SetParent(buttonObj.transform);
-			RectTransform logoRect = logoObj.AddComponent<RectTransform>();
-			logoRect.pivot = new(0, 0);
-			logoRect.anchorMin = new(0, 0);
-			logoRect.anchorMax = new(0, 0);
-			logoRect.sizeDelta = new(36, 36);
-			logoRect.anchoredPosition = new(2, 2);
-			Sprite modLogo = Plugin.assets.LoadAsset<Sprite>("ArchEmperorLogoMini");
-			Image logoImg = logoObj.AddComponent<Image>();
-			logoImg.sprite = modLogo;
+			if (Plugin.assets != null)
+			{
+				GameObject logoObj = new("ModLogo");
+				logoObj.transform.SetParent(buttonObj.transform);
+				RectTransform logoRect = logoObj.AddComponent<RectTransform>();
+				logoRect.pivot = new(0, 0);
+				logoRect.anchorMin = new(0, 0);
+				logoRect.anchorMax = new(0, 0);
+				logoRect.sizeDelta = new(36, 36);
+				logoRect.anchoredPosition = new(2, 2);
+				Sprite modLogo = Plugin.assets.LoadAsset<Sprite>("ArchEmperorLogoMini");
+				Image logoImg = logoObj.AddComponent<Image>();
+				logoImg.sprite = modLogo;
+			}
 
 			// Add text
 			GameObject signatureObj = new("Mod signature");
@@ -208,15 +217,18 @@ namespace ArchEmperorLib.UI
 			rect.anchoredPosition = new(50, 0);
 			TextMeshProUGUI signature = signatureObj.AddComponent<TextMeshProUGUI>();
 			signature.name = "Mod Signature";
-			signature.text = "ArchEmperor " + MyPluginInfo.PLUGIN_VERSION;
+			signature.text = $"ArchEmperor {MyPluginInfo.PLUGIN_VERSION}{(Plugin.assets == null ? " [!] Missing assets!" : "")}";
 			signature.fontSize = 16f;
 			signature.font = UIUtils.Fonts.mainFont;
 			signature.fontMaterial = UIUtils.Fonts.mainFontMat;
 			signature.transform.localScale = Vector3.one;
 
-			mainModButton = button;
-			Utils.SetUINavigation(__instance.NavButtons[__instance.NavButtons.Count - 1], Utils.NavDirEnum.DOWN, mainModButton);
-			Utils.SetUINavigation(mainModButton, Utils.NavDirEnum.UP, __instance.NavButtons[__instance.NavButtons.Count - 1]);
+			if (Plugin.assets != null)
+			{
+				mainModButton = button;
+				Utils.SetUINavigation(__instance.NavButtons[__instance.NavButtons.Count - 1], Utils.NavDirEnum.DOWN, mainModButton);
+				Utils.SetUINavigation(mainModButton, Utils.NavDirEnum.UP, __instance.NavButtons[__instance.NavButtons.Count - 1]);
+			}
 		}
 
 		[HarmonyPostfix]

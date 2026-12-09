@@ -33,6 +33,7 @@ public class ModManager : MonoBehaviour
 	private static Button creditsBtn;
 	private static Button settingsCancelBtn;
 	private static Button settingsApplyBtn;
+	public static Button pauseSettingsBtn;
 	private static string currentActiveGUID = "";
 
 	public delegate void ModSettignsCancel(string guid);
@@ -45,7 +46,13 @@ public class ModManager : MonoBehaviour
 	public static void Initialize()
 	{
 		if (ready) return;
-		
+
+		if (Plugin.assets == null)
+		{
+			ready = true;
+			return;
+		}
+
 		GameObject canvasObj = GameObject.Instantiate(Plugin.assets.LoadAsset<GameObject>("ModCanvas_MainMenu"));
 		if (!canvasObj) throw new Exception("Couldn't load MainMenu asset from bundle.");
 
@@ -61,6 +68,11 @@ public class ModManager : MonoBehaviour
 
 	public static bool SetCredits(string guid, CreditBlock creditBlock)
 	{
+		if (Plugin.assets == null)
+		{
+			Plugin.Log.LogError("This function cannot run if ArchEmperor initialized without assets.");
+			return false;
+		}
 		if (!ready) return false;
 		if (creditBlock == null)
 			throw new ArgumentNullException(nameof(creditBlock));
@@ -73,6 +85,11 @@ public class ModManager : MonoBehaviour
 	}
 	public static bool SetCredits(string guid, GameObject creditsObject)
 	{
+		if (Plugin.assets == null)
+		{
+			Plugin.Log.LogError("This function cannot run if ArchEmperor initialized without assets.");
+			return false;
+		}
 		if (!ready) return false;
 		if (creditsObject == null)
 			throw new ArgumentNullException(nameof(creditsObject));
@@ -93,6 +110,11 @@ public class ModManager : MonoBehaviour
 	}
 	public static bool SetSettings(string guid, SettingBlock settingBlock)
 	{
+		if (Plugin.assets == null)
+		{
+			Plugin.Log.LogError("This function cannot run if ArchEmperor initialized without assets.");
+			return false;
+		}
 		if (!ready) return false;
 		if (settingBlock == null)
 			throw new ArgumentNullException(nameof(settingBlock));
@@ -105,6 +127,11 @@ public class ModManager : MonoBehaviour
 	}
 	public static bool SetSettings(string guid, GameObject settingsObject)
 	{
+		if (Plugin.assets == null)
+		{
+			Plugin.Log.LogError("This function cannot run if ArchEmperor initialized without assets.");
+			return false;
+		}
 		if (!ready) return false;
 		if (settingsObject == null)
 			throw new ArgumentNullException(nameof(settingsObject));
@@ -127,6 +154,7 @@ public class ModManager : MonoBehaviour
 	public static void SelectMod(string guid = null)
 	{
 		if (!ready) return;
+		if (Plugin.assets == null) return;
 		foreach (var modWindow in modWindows.Values)
 		{
 			modWindow.settings?.active = false;
@@ -138,8 +166,8 @@ public class ModManager : MonoBehaviour
 		if (!modWindows.ContainsKey(currentActiveGUID)) currentActiveGUID = MyPluginInfo.PLUGIN_GUID;
 		ModWindows window = modWindows[guid];
 
-		settingsBtn.gameObject.active = window.settings != null;
-		creditsBtn.gameObject.active = window.credits != null;
+		settingsBtn?.gameObject.active = window.settings != null;
+		creditsBtn?.gameObject.active = window.credits != null;
 
 		window.credits?.active = true;
 		window.settings?.active = true;
@@ -149,6 +177,7 @@ public class ModManager : MonoBehaviour
 	}
 	private static void ViewCredits()
 	{
+		if (Plugin.assets == null) return;
 		modCreditsRoot.active = true;
 		modSettingsRoot.active = false;
 		// ModWindows window = modWindows[currentActiveGUID];
@@ -157,6 +186,7 @@ public class ModManager : MonoBehaviour
 	}
 	private static void ViewSettings()
 	{
+		if (Plugin.assets == null) return;
 		modCreditsRoot.active = false;
 		modSettingsRoot.active = true;
 		ModWindows window = modWindows[currentActiveGUID];
@@ -168,6 +198,7 @@ public class ModManager : MonoBehaviour
 	#region UI
 	public static void OpenModScreen()
 	{
+		if (Plugin.assets == null) return;
 		// Scene_MainMenu mainMenu = GameObject.FindFirstObjectByType<Scene_MainMenu>();
 		// mainMenu?.MainMenuGp.interactable = false;
 		// EventManager.ins.inGamePause?.pauseUI.
@@ -178,16 +209,22 @@ public class ModManager : MonoBehaviour
 	}
 	public static void CloseModScreen()
 	{
+		if (Plugin.assets == null) return;
 		Scene_MainMenu mainMenu = GameObject.FindFirstObjectByType<Scene_MainMenu>();
 		mainMenu?.MainMenuGp.interactable = true;
 		mainCanvas.gameObject.active = false;
 
 		EventSystem.current.SetSelectedGameObject(mainMenu?.NavButtons[0].gameObject, null);
 	}
-	public static void GrabFocus() => EventSystem.current.SetSelectedGameObject(modEntriesContainer.transform.GetChild(0).gameObject, null);
+	public static void GrabFocus()
+	{
+		if (Plugin.assets == null) return;
+		EventSystem.current.SetSelectedGameObject(modEntriesContainer.transform.GetChild(0).gameObject, null);
+	}
 	public static void RescaleUI()
 	{
 		Utils.RescaleUI(mainCanvas?.gameObject);
+		Utils.RescaleUI(pauseSettingsBtn?.gameObject);
 		// for (int i = 0; i < modEntriesContainer.transform.childCount; i++)
 		// {
 		// 	Utils.RescaleUI(modEntriesContainer.transform.GetChild(i).gameObject);
@@ -198,6 +235,8 @@ public class ModManager : MonoBehaviour
 	#region SETUP
 	private static void SetupCanvas()
 	{
+		if (Plugin.assets == null) return;
+
 		modEntriesContainer = mainCanvas.transform.Find("HBox").Find("Left").Find("Mod list").Find("Viewport").Find("Content").gameObject;
 		modCreditsRoot = mainCanvas.transform.Find("HBox").Find("Right").Find("Credits").gameObject;
 		modSettingsRoot = mainCanvas.transform.Find("HBox").Find("Right").Find("Settings").gameObject;
@@ -222,17 +261,21 @@ public class ModManager : MonoBehaviour
 		settingsApplyBtn.onClick.AddListener((Action)(() => OnModSettignsApply.Invoke(currentActiveGUID)));
 
 		Transform pauseMenu = SceneManager.GetSceneByName("MainMenu").GetRootGameObjects().First(e => e.name == "Canvas_System").transform.Find("Pause").Find("Container").Find("inner");
-		GameObject newPauseButton = GameObject.Instantiate(pauseMenu.GetChild(0).gameObject);
-		newPauseButton.GetComponent<Button>().onClick.RemoveAllListeners();
-		newPauseButton.GetComponent<Button>().onClick.m_PersistentCalls.Clear();
-		newPauseButton.GetComponent<Button>().onClick.AddListener((Action)(() => OpenModScreen()));
-		newPauseButton.transform.GetChild(0).GetComponent<LocalizeStringEvent>().enabled = false;
-		newPauseButton.transform.GetChild(0).GetComponent<TextMeshProUGUI>().text = "Mod Settings";
-		newPauseButton.transform.SetParent(pauseMenu.transform);
-		newPauseButton.transform.SetSiblingIndex(2);
+		GameObject newPauseSettingsBtn = GameObject.Instantiate(pauseMenu.GetChild(0).gameObject);
+		pauseSettingsBtn = newPauseSettingsBtn.GetComponent<Button>();
+		pauseSettingsBtn.onClick.RemoveAllListeners();
+		pauseSettingsBtn.GetComponent<Button>().onClick.m_PersistentCalls.Clear();
+		pauseSettingsBtn.GetComponent<Button>().onClick.AddListener((Action)(() => OpenModScreen()));
+		pauseSettingsBtn.transform.GetChild(0).GetComponent<LocalizeStringEvent>().enabled = false;
+		pauseSettingsBtn.transform.GetChild(0).GetComponent<TextMeshProUGUI>().text = "Mod Settings";
+		pauseSettingsBtn.transform.SetParent(pauseMenu.transform);
+		pauseSettingsBtn.transform.SetSiblingIndex(2);
+
+		
 	}
 	private static Button GenerateButton(string guid, string name, string version)
 	{
+		if (Plugin.assets == null) return null;
 		GameObject entryButton = GameObject.Instantiate(Plugin.assets.LoadAsset<GameObject>("ModEntryButton"));
 		entryButton.transform.GetChild(0).GetComponent<TextMeshProUGUI>().text = name;
 		entryButton.transform.GetChild(1).GetComponent<TextMeshProUGUI>().text = version;

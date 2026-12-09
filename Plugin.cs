@@ -1,4 +1,5 @@
 ﻿using System.IO;
+using ArchEmperor;
 using ArchEmperorLib.UI;
 using BepInEx;
 using BepInEx.Configuration;
@@ -16,23 +17,32 @@ public class Plugin : BasePlugin
 	internal static new ManualLogSource Log;
 	public static ConfigEntry<bool> logVerbose;
 
-	public static UniverseLib.AssetBundle assets;
+	public static UniverseLib.AssetBundle assets = null;
 
 	public override void Load()
 	{
-		Log = Logger.CreateLogSource("ArchEmperorCore");
+		Log = Logger.CreateLogSource("ArchEmperorLib");
 
 		logVerbose = Config.Bind("Debug", "logVerbose", false, "Log additional events for debugging purposes.");
 
 		string bundlePath = Path.Combine(Paths.PluginPath, "ArchEmperorLib", "archemperor_ui");
 		if (!File.Exists(bundlePath))
-			throw new System.Exception($"AssetBundle could not be located found at: {bundlePath}. Aborting mod initializaton.");
-
-		assets = UniverseLib.AssetBundle.LoadFromFile(bundlePath) ?? throw new System.Exception("Failed to load assets! Please report this bug to the developer, along with any game logs. Aborting mod initializaton.");
+			Log.LogError($"AssetBundle could not be located found at: {bundlePath}. Aborting mod initializaton.");
+		try
+		{
+			assets = UniverseLib.AssetBundle.LoadFromFile(bundlePath);
+		}
+		catch (System.Exception ex)
+		{
+			Log.LogError(ex);
+		}
+		if (assets = null) Log.LogError("Failed to load assets! Please report this bug to the developer, along with any game logs. Aborting mod initializaton.");
 
 		var harmony = Harmony.CreateAndPatchAll(typeof(OnlinePatch));
+		harmony.PatchAll(typeof(RPCComms));
 		harmony.PatchAll(typeof(MainMenuPatch));
 		harmony.PatchAll(typeof(GeoramaPatch));
+		harmony.PatchAll(typeof(MatchmakingUIPatch));
 
 		IL2CPPChainloader.AddUnityComponent<ModManager>();
 

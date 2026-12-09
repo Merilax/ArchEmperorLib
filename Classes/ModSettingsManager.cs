@@ -37,6 +37,11 @@ public class ModSettingsManager
 
 	public static GameObject GenerateBlock(string guid, SettingBlock settingBlock)
 	{
+		if (Plugin.assets == null)
+		{
+			Plugin.Log.LogError("This function cannot run if ArchEmperor initialized without assets.");
+			return null;
+		}
 		try
 		{
 			GameObject tempSettingsObject = new(guid + "Settings");
