@@ -93,8 +93,6 @@ namespace ArchEmperorLib.UI
 		[HarmonyPatch(typeof(Scene_GameInit), nameof(Scene_GameInit.Start))]
 		public static void InitializeGame()
 		{
-			Config.Debug_OfflineLeaderBoards = false;
-
 			Localization.FontSwitcher.Init();
 
 			Cursor.lockState = CursorLockMode.Confined;

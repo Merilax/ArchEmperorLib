@@ -28,15 +28,16 @@ public class Plugin : BasePlugin
 		string bundlePath = Path.Combine(Paths.PluginPath, "ArchEmperorLib", "archemperor_ui");
 		if (!File.Exists(bundlePath))
 			Log.LogError($"AssetBundle could not be located found at: {bundlePath}. Aborting mod initializaton.");
-		try
-		{
-			assets = UniverseLib.AssetBundle.LoadFromFile(bundlePath);
-		}
-		catch (System.Exception ex)
-		{
-			Log.LogError(ex);
-		}
-		if (assets = null) Log.LogError("Failed to load assets! Please report this bug to the developer, along with any game logs. Aborting mod initializaton.");
+		else
+			try
+			{
+				assets = UniverseLib.AssetBundle.LoadFromFile(bundlePath);
+			}
+			catch (System.Exception ex)
+			{
+				Log.LogError(ex);
+			}
+		if (assets == null) Log.LogError("Failed to load assets! Please report this bug to the developer, along with any game logs. Aborting mod initializaton.");
 
 		var harmony = Harmony.CreateAndPatchAll(typeof(OnlinePatch));
 		harmony.PatchAll(typeof(RPCComms));

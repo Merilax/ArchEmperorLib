@@ -63,7 +63,7 @@ public class ModManager : MonoBehaviour
 
 		SetupCanvas();
 
-		RescaleUI();
+		// RescaleUI();
 
 		ready = true;
 	}

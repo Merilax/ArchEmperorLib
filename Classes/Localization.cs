@@ -86,6 +86,7 @@ public class Localization
 		public static void Init()
 		{
 			if (hasInit) return;
+			if (Plugin.assets == null) return;
 			assets = new() {
 			{ Config.LanguageType.English, new() { font = Plugin.assets.LoadAsset<TMP_FontAsset>("Mulish-Regular SDF")} },//, material = Plugin.assets.LoadAsset<Material>("")
 			{ Config.LanguageType.Japanese, new() { font = Plugin.assets.LoadAsset<TMP_FontAsset>("NotoSansJP-Regular SDF")}},
