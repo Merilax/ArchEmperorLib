@@ -63,6 +63,8 @@ public class ModManager : MonoBehaviour
 
 		SetupCanvas();
 
+		RescaleUI();
+
 		ready = true;
 	}
 
@@ -270,8 +272,6 @@ public class ModManager : MonoBehaviour
 		pauseSettingsBtn.transform.GetChild(0).GetComponent<TextMeshProUGUI>().text = "Mod Settings";
 		pauseSettingsBtn.transform.SetParent(pauseMenu.transform);
 		pauseSettingsBtn.transform.SetSiblingIndex(2);
-
-		
 	}
 	private static Button GenerateButton(string guid, string name, string version)
 	{
