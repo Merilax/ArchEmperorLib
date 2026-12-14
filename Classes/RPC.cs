@@ -42,7 +42,7 @@ public class RPCComms
 			Plugin.Log.LogWarning($"Plugin GUID '{guid}' was not registered.");
 			return;
 		}
-		if (callables[guid].ContainsKey(command))
+		if (!callables[guid].ContainsKey(command))
 		{
 			Plugin.Log.LogWarning($"Command '{command}' for GUID '{guid}' was not registered.");
 			return;
