@@ -68,7 +68,7 @@ public class RPCComms
 		if (!targetName.StartsWith("@rchRPC")) return;
 		__runOriginal = false;
 
-		string guid = targetName[7..];
+		string guid = targetName[8..];
 
 		Plugin.LogDebug($"Inbound RPC command. GUID: {guid}, command: {subjectName}");
 		Plugin.LogDebug(helperName);
