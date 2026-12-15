@@ -42,7 +42,6 @@ public class Plugin : BasePlugin
 		var harmony = Harmony.CreateAndPatchAll(typeof(OnlinePatch));
 		harmony.PatchAll(typeof(RPCComms));
 		harmony.PatchAll(typeof(MainMenuPatch));
-		harmony.PatchAll(typeof(GeoramaPatch));
 		harmony.PatchAll(typeof(MatchmakingUIPatch));
 
 		IL2CPPChainloader.AddUnityComponent<ModManager>();
