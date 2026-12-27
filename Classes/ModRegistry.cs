@@ -35,15 +35,16 @@ namespace ArchEmperorLib
 	/// <summary>Where a mod (or bundle) is required to be present.</summary>
 	public enum RequirementScope { Everyone, HostOnly, ClientOptional }
 
-	public readonly struct ModRecord(string guid, string name, string version, RequirementScope scope, VersionStrictness strictness, List<RPCComms.RPCDefinition> RPCDefinitions = null, Func<bool, bool> pluginLoader = null)
+	public struct ModRecord(string guid, string name, string version, RequirementScope scope, VersionStrictness strictness)
 	{
-		public string Id { get; } = guid;
-		public string Name { get; } = name;
-		public string Version { get; } = version;
-		public RequirementScope Scope { get; } = scope;
-		public VersionStrictness Strictness { get; } = strictness;
-		public List<RPCComms.RPCDefinition> RPCDefinitions { get; } = RPCDefinitions;
-		public Func<bool, bool> PluginLoader { get; } = pluginLoader;
+		public string Id = guid;
+		public string Name = name;
+		public string Version = version;
+		public RequirementScope Scope = scope;
+		public VersionStrictness Strictness = strictness;
+		public Func<bool, bool> PluginLoader = null;
+		public Func<IReadOnlyList<BundleRecord>> BundleRetriever = null;
+		public List<RPCComms.RPCDefinition> RPCDefinitions = null;
 	}
 
 	/// <summary>A single sub-item a mod wants matched, e.g. an asset/content bundle.</summary>
@@ -64,6 +65,7 @@ namespace ArchEmperorLib
 		public static bool IsVanillaCompatible() => vanillaCompatible;
 
 		// TODO Remove after Oresy updates his build
+		[Obsolete("Use the (ModRecord) overload instead.")]
 		public static void Register(
 			string guid,
 			string name,
@@ -71,8 +73,17 @@ namespace ArchEmperorLib
 			RequirementScope scope,
 			VersionStrictness strictness)
 		{
-			RegisterCommon(guid, name, version, scope, strictness, null, null, null);
+			var record = new ModRecord
+			{
+				Id = guid,
+				Name = name,
+				Version = version,
+				Scope = scope,
+				Strictness = strictness,
+			};
+			RegisterCommon(record);
 		}
+		[Obsolete("Use the (ModRecord) overload instead.")]
 		public static void Register(
 			string guid,
 			string name,
@@ -81,43 +92,75 @@ namespace ArchEmperorLib
 			VersionStrictness strictness,
 			Func<IReadOnlyList<BundleRecord>> bundleRetriever)
 		{
-			RegisterCommon(guid, name, version, scope, strictness, bundleRetriever, null, null);
+			var record = new ModRecord
+			{
+				Id = guid,
+				Name = name,
+				Version = version,
+				Scope = scope,
+				Strictness = strictness,
+				BundleRetriever = bundleRetriever,
+			};
+			RegisterCommon(record);
 		}
+		[Obsolete("Use the (ModRecord) overload instead.")]
 		public static void Register(
 			string guid,
 			string name,
 			string version,
 			RequirementScope scope,
 			VersionStrictness strictness,
-			// ICustomCompatibilityCheck customCheck = null,
 			Func<IReadOnlyList<BundleRecord>> bundleRetriever,
 			Func<bool, bool> pluginLoader = null,
 			List<RPCComms.RPCDefinition> RPCDefinitions = null)
 		{
-			RegisterCommon(guid, name, version, scope, strictness, bundleRetriever, pluginLoader, RPCDefinitions);
+			var record = new ModRecord
+			{
+				Id = guid,
+				Name = name,
+				Version = version,
+				Scope = scope,
+				Strictness = strictness,
+				PluginLoader = pluginLoader,
+				BundleRetriever = bundleRetriever,
+				RPCDefinitions = RPCDefinitions
+			};
+			RegisterCommon(record);
 		}
-		private static void RegisterCommon(
-			string guid,
-			string name,
-			string version,
-			RequirementScope scope,
-			VersionStrictness strictness,
-			// ICustomCompatibilityCheck customCheck = null,
-			Func<IReadOnlyList<BundleRecord>> bundleRetriever,
-			Func<bool, bool> pluginLoader,
-			List<RPCComms.RPCDefinition> RPCDefinitions)
+		public static void Register(ModRecord record) => RegisterCommon(record);
+		private static void RegisterCommon(ModRecord record)
 		{
-			if (guid != MyPluginInfo.PLUGIN_GUID && (scope == RequirementScope.HostOnly || scope == RequirementScope.Everyone)) vanillaCompatible = false;
+			if (_records.ContainsKey(record.Id))
+			{
+				Plugin.LogError($"Attempted to register an already registered plugin ID '{record.Id}'");
+				return;
+			}
+			if (record.Id.Length == 0)
+			{
+				Plugin.LogError($"Mod GUID is empty.");
+				return;
+			}
+			if (record.Name.Length == 0)
+			{
+				Plugin.LogError($"Mod name is empty.");
+				return;
+			}
+			if (record.Version.Length == 0)
+			{
+				Plugin.LogError($"Mod version is empty.");
+				return;
+			}
 
-			// if (customCheck != null) _customChecks[id] = customCheck; TODO
-			if (bundleRetriever != null) _bundleProviders[guid] = bundleRetriever;
+			if (record.Id != MyPluginInfo.PLUGIN_GUID && (record.Scope == RequirementScope.HostOnly || record.Scope == RequirementScope.Everyone)) vanillaCompatible = false;
 
-			if (RPCDefinitions != null)
-				foreach (var def in RPCDefinitions)
-					RPCComms.RPC_Register(guid, def);
+			if (record.BundleRetriever != null) _bundleProviders[record.Id] = record.BundleRetriever;
 
-			_records[guid] = new ModRecord(guid, name, version, scope, strictness, RPCDefinitions, pluginLoader);
-			ModManager.RegisterMod(guid);
+			if (record.RPCDefinitions != null)
+				foreach (var def in record.RPCDefinitions)
+					RPCComms.RPC_Register(record.Id, def);
+
+			_records.Add(record.Id, record);
+			ModManager.RegisterMod(record.Id);
 		}
 
 		public static bool GetModRecord(string guid, out ModRecord record)
@@ -139,7 +182,7 @@ namespace ArchEmperorLib
 		{
 			foreach (var modRec in _records)
 			{
-				if(modRec.Key == MyPluginInfo.PLUGIN_GUID) continue;
+				if (modRec.Key == MyPluginInfo.PLUGIN_GUID) continue;
 				if (modRec.Value.Scope == RequirementScope.Everyone || modRec.Value.Scope == RequirementScope.HostOnly)
 				{
 					if (!ModManager.ModStatus.ContainsKey(modRec.Key)) { vanillaCompatible = false; return false; }
