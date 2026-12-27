@@ -46,7 +46,15 @@ public class Plugin : BasePlugin
 
 		IL2CPPChainloader.AddUnityComponent<ModManager>();
 
-		ModRegistry.Register(MyPluginInfo.PLUGIN_GUID, MyPluginInfo.PLUGIN_NAME, MyPluginInfo.PLUGIN_VERSION, RequirementScope.Everyone, VersionStrictness.Exact);
+		ModRecord record = new()
+		{
+			Id = MyPluginInfo.PLUGIN_GUID,
+			Name = MyPluginInfo.PLUGIN_NAME,
+			Version = MyPluginInfo.PLUGIN_VERSION,
+			Scope = RequirementScope.Everyone,
+			Strictness = VersionStrictness.Exact
+		};
+		ModRegistry.Register(record);
 	}
 	public static void LogInfo(object data) => Log.LogInfo(data);
 	public static void LogWarning(object data) => Log.LogWarning(data);
