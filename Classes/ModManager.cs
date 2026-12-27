@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Il2CppSystem.Runtime.InteropServices;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -16,13 +17,18 @@ public class ModManager : MonoBehaviour
 	{
 		public string guid;
 		public Button entryBtn;
-		// public GameObject root;
 		public GameObject credits;
 		public GameObject settings;
 	}
 
+	public enum ModStatusEnum { OK, Unloaded, Warning, Error, Unready };
+
 	private static bool ready = false;
+	private static Dictionary<string, ModStatusEnum> modStatus = [];
+	public static Dictionary<string, ModStatusEnum> ModStatus => new(modStatus);
+
 	private static Canvas mainCanvas;
+	private static Dictionary<string, GameObject> modEntries = [];
 	private static Dictionary<string, ModWindows> modWindows = [];
 	private static GameObject modEntriesContainer;
 	private static GameObject modCreditsRoot;
@@ -31,6 +37,7 @@ public class ModManager : MonoBehaviour
 	private static GameObject modSettingsContainer;
 	private static Button settingsBtn;
 	private static Button creditsBtn;
+	private static Button reloadBtn;
 	private static Button settingsCancelBtn;
 	private static Button settingsApplyBtn;
 	public static Button pauseSettingsBtn;
@@ -63,7 +70,7 @@ public class ModManager : MonoBehaviour
 
 		SetupCanvas();
 
-		// RescaleUI();
+		SetModStatus(MyPluginInfo.PLUGIN_GUID, ModStatusEnum.OK);
 
 		ready = true;
 	}
@@ -153,10 +160,47 @@ public class ModManager : MonoBehaviour
 		return true;
 	}
 
+	public static bool RegisterMod(string guid)
+	{
+		if (modStatus.ContainsKey(guid)) return false;
+
+		modStatus.Add(guid, ModStatusEnum.Unready);
+		return true;
+	}
+
+	public static ModStatusEnum GetModStatus(string guid)
+	{
+		if (modStatus.ContainsKey(guid))
+			return modStatus[guid];
+		Plugin.LogError("Attempted to get status of unregistered mod with GUID " + guid);
+		return ModStatusEnum.Unready;
+	}
+	public static bool SetModStatus(string guid, ModStatusEnum status)
+	{
+		if (status == ModStatusEnum.Unready)
+		{
+			Plugin.LogError("Status 'unready' is internal and cannot be set externally.");
+			return false;
+		}
+		if (modStatus.ContainsKey(guid))
+		{
+			modStatus[guid] = status;
+			ModRegistry.CheckVanilla();
+
+			if (modEntries.ContainsKey(guid))
+				modEntries[guid].transform.Find("Status").GetChild(0).GetComponent<Image>().color = Utils.StatusToColor(status);
+
+			return true;
+		}
+		Plugin.LogError("Attempted to set status of unregistered mod with GUID " + guid);
+		return false;
+	}
+
 	public static void SelectMod(string guid = null)
 	{
 		if (!ready) return;
 		if (Plugin.assets == null) return;
+
 		foreach (var modWindow in modWindows.Values)
 		{
 			modWindow.settings?.active = false;
@@ -170,6 +214,14 @@ public class ModManager : MonoBehaviour
 
 		settingsBtn?.gameObject.active = window.settings != null;
 		creditsBtn?.gameObject.active = window.credits != null;
+		if (ModRegistry.GetModRecord(guid, out var modRecord) && modStatus.ContainsKey(guid))
+		{
+			reloadBtn.gameObject.active = modRecord.PluginLoader != null;
+			string text = "Enable mod";
+			if (modStatus[guid] == ModStatusEnum.OK || modStatus[guid] == ModStatusEnum.Warning || modStatus[guid] == ModStatusEnum.Error) text = "Disable mod";
+			reloadBtn.interactable = modStatus[guid] != ModStatusEnum.Unready;
+			reloadBtn.transform.GetChild(0).GetComponent<TextMeshProUGUI>().text = text;
+		}
 
 		window.credits?.active = true;
 		window.settings?.active = true;
@@ -177,6 +229,7 @@ public class ModManager : MonoBehaviour
 		if (window.settings != null) ViewSettings();
 		else ViewCredits();
 	}
+
 	private static void ViewCredits()
 	{
 		if (Plugin.assets == null) return;
@@ -195,6 +248,27 @@ public class ModManager : MonoBehaviour
 		// window.credits?.active = false;
 		// window.settings?.active = true;
 		OnModSettignsRefresh.Invoke(currentActiveGUID);
+	}
+	private static void OnReloadMod()
+	{
+		if (Plugin.assets == null) return;
+		if (!modStatus.ContainsKey(currentActiveGUID)) return;
+		if (modStatus[currentActiveGUID] == ModStatusEnum.Unready) return;
+
+		// Load mod if it's in 'unloaded' state, and viceversa.
+		if (ModRegistry.GetModRecord(currentActiveGUID, out var modRecord))
+		{
+			if (modRecord.PluginLoader != null)
+			{
+				bool ok = modRecord.PluginLoader(modStatus[currentActiveGUID] == ModStatusEnum.Unloaded);
+				if (ok)
+				{
+					string text = "Enable mod";
+					if (modStatus[currentActiveGUID] == (ModStatusEnum.OK | ModStatusEnum.Warning | ModStatusEnum.Error)) text = "Disable mod";
+					reloadBtn.transform.GetChild(0).GetComponent<TextMeshProUGUI>().text = text;
+				}
+			}
+		}
 	}
 
 	#region UI
@@ -246,12 +320,14 @@ public class ModManager : MonoBehaviour
 		modSettingsContainer = modSettingsRoot.transform.Find("ModContent").Find("Viewport").Find("Content").gameObject;
 		settingsBtn = mainCanvas.transform.Find("HBox").Find("Right").Find("Nav").Find("SettingsBtn").GetComponent<Button>();
 		creditsBtn = mainCanvas.transform.Find("HBox").Find("Right").Find("Nav").Find("CreditsBtn").GetComponent<Button>();
+		reloadBtn = mainCanvas.transform.Find("HBox").Find("Right").Find("Nav").Find("ReloadBtn").GetComponent<Button>();
 		settingsCancelBtn = mainCanvas.transform.Find("HBox").Find("Right").Find("Settings").Find("Buttons").Find("Cancel").GetComponent<Button>();
 		settingsApplyBtn = mainCanvas.transform.Find("HBox").Find("Right").Find("Settings").Find("Buttons").Find("Apply").GetComponent<Button>();
 
 		foreach (var modRec in ModRegistry.LocalMods)
 		{
 			Button entryButton = GenerateButton(modRec.Id, modRec.Name, modRec.Version);
+			modEntries.Add(modRec.Id, entryButton.gameObject);
 
 			var modWins = new ModWindows() { guid = modRec.Id, entryBtn = entryButton };
 			modWindows.Add(modRec.Id, modWins);
@@ -259,6 +335,7 @@ public class ModManager : MonoBehaviour
 
 		creditsBtn.onClick.AddListener((Action)(() => ViewCredits()));
 		settingsBtn.onClick.AddListener((Action)(() => ViewSettings()));
+		reloadBtn.onClick.AddListener((Action)(() => OnReloadMod()));
 		settingsCancelBtn.onClick.AddListener((Action)(() => OnModSettignsCancel.Invoke(currentActiveGUID)));
 		settingsApplyBtn.onClick.AddListener((Action)(() => OnModSettignsApply.Invoke(currentActiveGUID)));
 
@@ -276,10 +353,12 @@ public class ModManager : MonoBehaviour
 	private static Button GenerateButton(string guid, string name, string version)
 	{
 		if (Plugin.assets == null) return null;
-		GameObject entryButton = GameObject.Instantiate(Plugin.assets.LoadAsset<GameObject>("ModEntryButton"));
-		entryButton.transform.GetChild(0).GetComponent<TextMeshProUGUI>().text = name;
-		entryButton.transform.GetChild(1).GetComponent<TextMeshProUGUI>().text = version;
-		entryButton.transform.SetParent(modEntriesContainer.transform);
+		GameObject entryButton = GameObject.Instantiate(Plugin.assets.LoadAsset<GameObject>("ModEntryButton"), modEntriesContainer.transform);
+		entryButton.name = "Btn_" + guid;
+		entryButton.transform.Find("Texts").GetChild(0).GetComponent<TextMeshProUGUI>().text = name;
+		entryButton.transform.Find("Texts").GetChild(1).GetComponent<TextMeshProUGUI>().text = version;
+		Color statusColor = modStatus.ContainsKey(guid) ? Utils.StatusToColor(modStatus[guid]) : Utils.StatusToColor(ModStatusEnum.Unready);
+		entryButton.transform.Find("Status").GetChild(0).GetComponent<Image>().color = statusColor;
 		entryButton.GetComponent<Button>().onClick.AddListener((Action)(() => SelectMod(guid)));
 		Utils.RescaleUI(entryButton);
 		return entryButton.GetComponent<Button>();

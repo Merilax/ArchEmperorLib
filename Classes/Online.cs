@@ -29,7 +29,7 @@ public class OnlinePatch
 	[HarmonyPatch(typeof(NetworkRunner), nameof(NetworkRunner.StartGame))]
 	public static void NetRunner_StartGame(NetworkRunner __instance, ref StartGameArgs args)
 	{
-		if (ModRegistry.IsVanillaCompatible())
+		if (ModRegistry.CheckVanilla())
 		{
 			Plugin.LogInfo("No online required mods loaded, starting room in vanilla mode.");
 			return;
@@ -89,7 +89,7 @@ public class OnlinePatch
 		FusionAppSets = FusionAppSets.GetCopy();
 
 		FusionAppSets.UseNameServer = true;
-		FusionAppSets.AppVersion = (!ModRegistry.IsVanillaCompatible() ? "ArchEmperor." : "") + Application.version;
+		FusionAppSets.AppVersion = (!ModRegistry.CheckVanilla() ? "ArchEmperor." : "") + Application.version;
 
 		string region = MatchmakingUI.ins.GetCurrentRegion();
 		bool bVar1 = region.IsNullOrWhiteSpace();

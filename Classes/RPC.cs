@@ -6,12 +6,18 @@ namespace ArchEmperorLib;
 
 public class RPCComms
 {
+	public struct RPCDefinition()
+	{
+		public string command;
+		public Action<string> callable;
+	}
 	private static Dictionary<string, Dictionary<string, Action<string>>> callables = [];
 
-	public static bool RPC_Register(string guid, string command, Action<string> callable)
+	public static bool RPC_Register(string guid, RPCDefinition RPCDef)
 	{
 		if (guid.Length > 16) guid = guid[..16];
 
+		string command = RPCDef.command;
 		if (command.Length < 1 || command.Length > 16)
 		{
 			Plugin.Log.LogError($"Command '{command}' must be between 1 and 16 characters.");
@@ -25,7 +31,7 @@ public class RPCComms
 
 		if (!callables.ContainsKey(guid)) callables.Add(guid, []);
 
-		callables[guid].Add(command, callable);
+		callables[guid].Add(command, RPCDef.callable);
 		Plugin.LogDebug($"Registered RPC command '{command}' (GUID: {guid})");
 		return true;
 	}
