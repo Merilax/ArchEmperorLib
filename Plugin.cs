@@ -50,5 +50,7 @@ public class Plugin : BasePlugin
 		ModRegistry.Register(MyPluginInfo.PLUGIN_GUID, MyPluginInfo.PLUGIN_NAME, MyPluginInfo.PLUGIN_VERSION, RequirementScope.Everyone, VersionStrictness.Exact);
 	}
 	public static void LogInfo(object data) => Log.LogInfo(data);
+	public static void LogWarning(object data) => Log.LogWarning(data);
+	public static void LogError(object data) => Log.LogError(data);
 	public static void LogDebug(object data) { if (logVerbose.Value == true) Log.LogInfo(data); }
 }

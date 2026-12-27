@@ -78,6 +78,18 @@ public class Utils
     {
         public Selectable up, right, down, left;
     }
+
+    public static Color StatusToColor(ModManager.ModStatusEnum status)
+    {
+        return status switch
+        {
+            ModManager.ModStatusEnum.OK => new(.15f, .9f, .1f),
+            ModManager.ModStatusEnum.Warning => new(.9f, .9f, .1f),
+            ModManager.ModStatusEnum.Unloaded => new(.35f, .1f, .1f, .6f),
+            ModManager.ModStatusEnum.Unready => new(0, 0, 0, 0f),
+            _ => new(.85f, .1f, .1f),
+        };
+    }
 }
 
 public class ColorConverter : JsonConverter<Color>
