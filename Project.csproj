@@ -18,10 +18,10 @@
     <PackageReference Include="BepInEx.Unity.IL2CPP" Version="6.0.0-be.*" IncludeAssets="compile" />
     <PackageReference Include="BepInEx.PluginInfoProps" Version="2.*" />
     <Reference Include="Assembly-CSharp">
-      <HintPath>C:\Program Files (x86)\Steam\steamapps\common\Break Arts III\BepInEx\interop\Assembly-CSharp.dll</HintPath>
+      <HintPath>..\lib\Public\Assembly-CSharp.dll</HintPath>
     </Reference>
     <Reference Include="Assembly-CSharp-FirstPass">
-      <HintPath>C:\Program Files (x86)\Steam\steamapps\common\Break Arts III\BepInEx\interop\Assembly-CSharp-firstpass.dll</HintPath>
+      <HintPath>..\lib\Public\Assembly-CSharp-firstpass.dll</HintPath>
     </Reference>
     <Reference Include="Il2Cppmscorlib">
       <HintPath>..\lib\Public\Il2Cppmscorlib.dll</HintPath>
