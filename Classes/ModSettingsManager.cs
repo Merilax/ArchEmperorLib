@@ -14,6 +14,7 @@ public class ModSettingsManager
 	public enum ToggleEnum { off, on }
 	public enum TieredEnum { low, medium, high }
 	public enum TieredWithOffEnum { off, low, medium, high }
+	public enum MainMenuOnlyEnum { off, mainMenuOnly, on }
 	public enum RaceOnlyEnum { off, raceOnly, on }
 	public enum DioramaOnlyEnum { off, dioramaOnly, on }
 	public enum QuantityEnum { none, reduced, full }
@@ -23,6 +24,7 @@ public class ModSettingsManager
 		public static readonly IReadOnlyList<ToggleEnum> toggleEnums = [ToggleEnum.off, ToggleEnum.on];
 		public static readonly IReadOnlyList<TieredEnum> tieredEnums = [TieredEnum.low, TieredEnum.medium, TieredEnum.high];
 		public static readonly IReadOnlyList<TieredWithOffEnum> tieredWithDisabledEnums = [TieredWithOffEnum.off, TieredWithOffEnum.low, TieredWithOffEnum.medium, TieredWithOffEnum.high];
+		public static readonly IReadOnlyList<MainMenuOnlyEnum> mainMenuOnlyEnums = [MainMenuOnlyEnum.off, MainMenuOnlyEnum.mainMenuOnly, MainMenuOnlyEnum.on];
 		public static readonly IReadOnlyList<RaceOnlyEnum> raceOnlyEnums = [RaceOnlyEnum.off, RaceOnlyEnum.raceOnly, RaceOnlyEnum.on];
 		public static readonly IReadOnlyList<DioramaOnlyEnum> dioramaOnlyEnums = [DioramaOnlyEnum.off, DioramaOnlyEnum.dioramaOnly, DioramaOnlyEnum.on];
 		public static readonly IReadOnlyList<QuantityEnum> quantityEnums = [QuantityEnum.none, QuantityEnum.reduced, QuantityEnum.full];

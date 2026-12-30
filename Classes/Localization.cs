@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using HarmonyLib;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Localization.Settings;
@@ -42,23 +41,19 @@ public class Localization
 
 	public static string GetTextLocale(string guid, string item, Locales locale)
 	{
-		Dictionary<string, string> dict = modTranslations[guid][locale];
-		/* locale switch
-		{
-			Locales.JAPANESE => modTranslations[guid][Locales.JAPANESE],
-			Locales.CHINESE => modTranslations[guid][Locales.CHINESE],
-			Locales.CHINESE_SIMPLIFIED => modTranslations[guid][Locales.CHINESE_SIMPLIFIED],
-			Locales.ENGLISH => modTranslations[guid][Locales.ENGLISH],
-			_ => modTranslations[guid][Locales.DEFAULT],
-		};*/
+		if (!modTranslations.ContainsKey(guid)) { Plugin.LogWarning($"No translation table found for GUID {guid}."); return "ERR: No Dict"; }
+		if (!modTranslations[guid].ContainsKey(locale)) { return "ERR: No Locale"; }
 
-		bool ok = dict.TryGetValue(item, out string str);
 		// Return found item.
-		if (ok) return str;
-		// Else, try again with the default set.
-		if (locale != Locales.DEFAULT)
-			return GetTextLocale(guid, item, Locales.DEFAULT);
-		// Else, since the default is English and nothing was found, return an error.
+		// Else, try again in English.
+		// Else, try again in Default.
+		// Else, return an error string.
+		if (modTranslations[guid][locale].TryGetValue(item, out string str)) return str;
+		if (locale != Locales.ENGLISH)
+			if (modTranslations[guid][Locales.ENGLISH].TryGetValue(item, out string str2)) return str2;
+		if (locale == Locales.ENGLISH)
+			if (modTranslations[guid][Locales.DEFAULT].TryGetValue(item, out string str2)) return str2;
+
 		return "ERR: No Text";
 	}
 

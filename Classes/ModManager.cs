@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using Il2CppSystem.Runtime.InteropServices;
 using TMPro;
@@ -35,11 +36,8 @@ public class ModManager : MonoBehaviour
 	private static GameObject modSettingsRoot;
 	private static GameObject modCreditsContainer;
 	private static GameObject modSettingsContainer;
-	private static Button settingsBtn;
-	private static Button creditsBtn;
-	private static Button reloadBtn;
-	private static Button settingsCancelBtn;
-	private static Button settingsApplyBtn;
+	private static Button logsBtn, settingsBtn, creditsBtn, reloadBtn;
+	private static Button settingsCancelBtn, settingsApplyBtn;
 	public static Button pauseSettingsBtn;
 	private static string currentActiveGUID = "";
 
@@ -105,7 +103,7 @@ public class ModManager : MonoBehaviour
 		if (modWindows.ContainsKey(guid) && modWindows[guid].credits != null)
 			throw new Exception($"Mod {guid} already registered credits.");
 
-		ModCreditsManager.AddBundlesIfAny(guid, creditsObject);
+		// ModCreditsManager.AddBundlesIfAny(guid, creditsObject);
 
 		creditsObject.transform.SetParent(modCreditsContainer.transform);
 		creditsObject.active = false;
@@ -270,6 +268,14 @@ public class ModManager : MonoBehaviour
 			}
 		}
 	}
+	public static void OpenBundleFolder()
+	{
+		if (ModRegistry.GetModRecord(currentActiveGUID, out var record) == false) return;
+		if (Directory.Exists(record.BundleFolder))
+			Application.OpenURL(record.BundleFolder);
+		else
+			Plugin.LogWarning("The developer did not declare a bundle folder.");
+	}
 
 	#region UI
 	public static void OpenModScreen()
@@ -321,6 +327,7 @@ public class ModManager : MonoBehaviour
 		settingsBtn = mainCanvas.transform.Find("HBox").Find("Right").Find("Nav").Find("SettingsBtn").GetComponent<Button>();
 		creditsBtn = mainCanvas.transform.Find("HBox").Find("Right").Find("Nav").Find("CreditsBtn").GetComponent<Button>();
 		reloadBtn = mainCanvas.transform.Find("HBox").Find("Right").Find("Nav").Find("ReloadBtn").GetComponent<Button>();
+		logsBtn = mainCanvas.transform.Find("HBox").Find("Left").Find("LogsBtn").GetComponent<Button>();
 		settingsCancelBtn = mainCanvas.transform.Find("HBox").Find("Right").Find("Settings").Find("Buttons").Find("Cancel").GetComponent<Button>();
 		settingsApplyBtn = mainCanvas.transform.Find("HBox").Find("Right").Find("Settings").Find("Buttons").Find("Apply").GetComponent<Button>();
 
@@ -336,6 +343,7 @@ public class ModManager : MonoBehaviour
 		creditsBtn.onClick.AddListener((Action)(() => ViewCredits()));
 		settingsBtn.onClick.AddListener((Action)(() => ViewSettings()));
 		reloadBtn.onClick.AddListener((Action)(() => OnReloadMod()));
+		logsBtn.onClick.AddListener((Action)(() => Utils.OpenLogLocations()));
 		settingsCancelBtn.onClick.AddListener((Action)(() => OnModSettignsCancel.Invoke(currentActiveGUID)));
 		settingsApplyBtn.onClick.AddListener((Action)(() => OnModSettignsApply.Invoke(currentActiveGUID)));
 

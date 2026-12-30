@@ -15,7 +15,8 @@ namespace ArchEmperorLib;
 public class Plugin : BasePlugin
 {
 	internal static new ManualLogSource Log;
-	public static ConfigEntry<bool> logVerbose;
+	public static ConfigEntry<ModSettingsManager.ToggleEnum> debugMode;
+	public static CycleConfigEntry<ModSettingsManager.ToggleEnum> confDebugMode;
 
 	public static UniverseLib.AssetBundle assets = null;
 
@@ -23,7 +24,7 @@ public class Plugin : BasePlugin
 	{
 		Log = Logger.CreateLogSource("ArchEmperorLib");
 
-		logVerbose = Config.Bind("Debug", "logVerbose", false, "Log additional events for debugging purposes.");
+		debugMode = Config.Bind("Debug", "logVerbose", ModSettingsManager.ToggleEnum.off, "Log additional events for debugging purposes.");
 
 		string bundlePath = Path.Combine(Paths.PluginPath, "ArchEmperorLib", "archemperor_ui");
 		if (!File.Exists(bundlePath))
@@ -59,5 +60,5 @@ public class Plugin : BasePlugin
 	public static void LogInfo(object data) => Log.LogInfo(data);
 	public static void LogWarning(object data) => Log.LogWarning(data);
 	public static void LogError(object data) => Log.LogError(data);
-	public static void LogDebug(object data) { if (logVerbose.Value == true) Log.LogInfo(data); }
+	public static void LogDebug(object data) { if (debugMode.Value == ModSettingsManager.ToggleEnum.on) Log.LogInfo(data); }
 }

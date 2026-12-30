@@ -44,6 +44,7 @@ namespace ArchEmperorLib
 		public VersionStrictness Strictness = strictness;
 		public Func<bool, bool> PluginLoader = null;
 		public Func<IReadOnlyList<BundleRecord>> BundleRetriever = null;
+		public string BundleFolder = ""; 
 		public List<RPCComms.RPCDefinition> RPCDefinitions = null;
 	}
 
@@ -64,71 +65,7 @@ namespace ArchEmperorLib
 
 		public static bool IsVanillaCompatible() => vanillaCompatible;
 
-		// TODO Remove after Oresy updates his build
-		[Obsolete("Use the (ModRecord) overload instead.")]
-		public static void Register(
-			string guid,
-			string name,
-			string version,
-			RequirementScope scope,
-			VersionStrictness strictness)
-		{
-			var record = new ModRecord
-			{
-				Id = guid,
-				Name = name,
-				Version = version,
-				Scope = scope,
-				Strictness = strictness,
-			};
-			RegisterCommon(record);
-		}
-		[Obsolete("Use the (ModRecord) overload instead.")]
-		public static void Register(
-			string guid,
-			string name,
-			string version,
-			RequirementScope scope,
-			VersionStrictness strictness,
-			Func<IReadOnlyList<BundleRecord>> bundleRetriever)
-		{
-			var record = new ModRecord
-			{
-				Id = guid,
-				Name = name,
-				Version = version,
-				Scope = scope,
-				Strictness = strictness,
-				BundleRetriever = bundleRetriever,
-			};
-			RegisterCommon(record);
-		}
-		[Obsolete("Use the (ModRecord) overload instead.")]
-		public static void Register(
-			string guid,
-			string name,
-			string version,
-			RequirementScope scope,
-			VersionStrictness strictness,
-			Func<IReadOnlyList<BundleRecord>> bundleRetriever,
-			Func<bool, bool> pluginLoader = null,
-			List<RPCComms.RPCDefinition> RPCDefinitions = null)
-		{
-			var record = new ModRecord
-			{
-				Id = guid,
-				Name = name,
-				Version = version,
-				Scope = scope,
-				Strictness = strictness,
-				PluginLoader = pluginLoader,
-				BundleRetriever = bundleRetriever,
-				RPCDefinitions = RPCDefinitions
-			};
-			RegisterCommon(record);
-		}
-		public static void Register(ModRecord record) => RegisterCommon(record);
-		private static void RegisterCommon(ModRecord record)
+		public static void Register(ModRecord record)
 		{
 			if (_records.ContainsKey(record.Id))
 			{
