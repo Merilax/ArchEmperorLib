@@ -12,7 +12,7 @@ namespace ArchEmperorLib.UI
 	public class MainMenuPatch
 	{
 		private static bool hasInit = false;
-		private static class TranslationKeys { public const string OFF = "OFF", ON = "ON", LOW = "LOW", MEDIUM = "MEDIUM", HIGH = "HIGH", RACE_ONLY = "RACE_ONLY", DIORAMA_ONLY = "DIORAMA_ONLY", NONE = "NONE", REDUCED = "REDUCED", FULL = "FULL", DEFAULT = "DEFAULT"; };
+		private static class TranslationKeys { public const string OFF = "OFF", ON = "ON", LOW = "LOW", MEDIUM = "MEDIUM", HIGH = "HIGH", MAINMENU_ONLY = "MAINMENU_ONLY", RACE_ONLY = "RACE_ONLY", DIORAMA_ONLY = "DIORAMA_ONLY", NONE = "NONE", REDUCED = "REDUCED", FULL = "FULL", DEFAULT = "DEFAULT", DEBUG_MODE = "DEBUG_MODE"; };
 		private static readonly Dictionary<Localization.Locales, Dictionary<string, string>> translations = new()
 		{
 			{Localization.Locales.DEFAULT, new()
@@ -22,16 +22,19 @@ namespace ArchEmperorLib.UI
 					{TranslationKeys.LOW, "Low"},
 					{TranslationKeys.MEDIUM, "Medium"},
 					{TranslationKeys.HIGH, "High"},
+					{TranslationKeys.MAINMENU_ONLY, "Main menu only"},
 					{TranslationKeys.RACE_ONLY, "Only in race"},
 					{TranslationKeys.DIORAMA_ONLY, "Diorama only"},
 					{TranslationKeys.NONE, "None"},
 					{TranslationKeys.REDUCED, "Reduced"},
 					{TranslationKeys.FULL, "Full"},
 					{TranslationKeys.DEFAULT, "Default"},
+					{TranslationKeys.DEBUG_MODE, "Debug mode"},
 				}
 			},
 			{Localization.Locales.JAPANESE, new()
 				{
+					{TranslationKeys.MAINMENU_ONLY, "メインメニューのみ"},
 					{TranslationKeys.RACE_ONLY, "レース中のみ"},
 					{TranslationKeys.DIORAMA_ONLY, "ジオラマのみ"},
 					{TranslationKeys.NONE, "なし"},
@@ -42,6 +45,7 @@ namespace ArchEmperorLib.UI
 			},
 			{Localization.Locales.CHINESE, new()
 				{
+					{TranslationKeys.MAINMENU_ONLY, "僅顯示主選單"},
 					{TranslationKeys.RACE_ONLY, "僅限賽事"},
 					{TranslationKeys.NONE, "無"},
 					{TranslationKeys.REDUCED, "降價"},
@@ -51,6 +55,7 @@ namespace ArchEmperorLib.UI
 			},
 			{Localization.Locales.CHINESE_SIMPLIFIED, new()
 				{
+					{TranslationKeys.MAINMENU_ONLY, "仅主菜单"},
 					{TranslationKeys.RACE_ONLY, "仅限比赛"},
 					{TranslationKeys.NONE, "无"},
 					{TranslationKeys.REDUCED, "简化"},
@@ -76,6 +81,10 @@ namespace ArchEmperorLib.UI
 			{ModSettingsManager.QuantityEnum.full, TranslationKeys.FULL},
 			{ModSettingsManager.QuantityEnum.reduced, TranslationKeys.REDUCED},
 			{ModSettingsManager.QuantityEnum.none, TranslationKeys.NONE},
+
+			{ModSettingsManager.MainMenuOnlyEnum.off, TranslationKeys.OFF},
+			{ModSettingsManager.MainMenuOnlyEnum.mainMenuOnly, TranslationKeys.MAINMENU_ONLY},
+			{ModSettingsManager.MainMenuOnlyEnum.on, TranslationKeys.ON},
 
 			{ModSettingsManager.RaceOnlyEnum.off, TranslationKeys.OFF},
 			{ModSettingsManager.RaceOnlyEnum.raceOnly, TranslationKeys.RACE_ONLY},
@@ -110,17 +119,28 @@ namespace ArchEmperorLib.UI
 
 			if (!hasInit)
 			{
+				Localization.AddTranslation(MyPluginInfo.PLUGIN_GUID, translations);
+				ModSettingsManager.AddTextRelations(MyPluginInfo.PLUGIN_GUID, settingRelations);
+
 				if (Plugin.assets != null)
 				{
 					ModManager.Initialize();
 
+					Plugin.confDebugMode = new(MyPluginInfo.PLUGIN_GUID, Plugin.debugMode, ModSettingsManager.ConfigEnums.toggleEnums);
+
 					GameObject creditBlock = GameObject.Instantiate(Plugin.assets.LoadAsset<GameObject>("ArchEmperorCredits"));
 					ModManager.SetCredits(MyPluginInfo.PLUGIN_GUID, creditBlock);
-				}
 
-				Localization.AddTranslation(MyPluginInfo.PLUGIN_GUID, translations);
-				ModSettingsManager.AddTextRelations(MyPluginInfo.PLUGIN_GUID, settingRelations);
+					SettingBlock settingBlock = new();
+					settingBlock.AddSetting(TranslationKeys.DEBUG_MODE, Plugin.confDebugMode);
+					ModManager.SetSettings(MyPluginInfo.PLUGIN_GUID, settingBlock);
+				}
+				else ModManager.SetModStatus(MyPluginInfo.PLUGIN_GUID, ModManager.ModStatusEnum.Warning);
 			}
+
+			ModManager.OnModSettignsApply += static (guid) => { if (MyPluginInfo.PLUGIN_GUID == guid) Plugin.confDebugMode.Confirm(); };
+			ModManager.OnModSettignsCancel += static (guid) => { if (MyPluginInfo.PLUGIN_GUID == guid) Plugin.confDebugMode.Cancel(); };
+			ModManager.OnModSettignsRefresh += static (guid) => { if (MyPluginInfo.PLUGIN_GUID == guid) Plugin.confDebugMode.Cancel(); };
 
 			AddModSignature(ref __instance);
 			AddModButton(ref __instance);

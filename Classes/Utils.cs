@@ -4,6 +4,7 @@ using UnityEngine.UI;
 using System.Text.Json.Serialization;
 using System;
 using System.Text.Json;
+using BepInEx;
 
 namespace ArchEmperorLib;
 
@@ -54,25 +55,6 @@ public class Utils
         input.navigation = nav;
     }
 
-    public static int LightTypeToInt(LightType type)
-    {
-        return type switch
-        {
-            LightType.Point => 1,
-            LightType.Directional => 2,
-            _ => 0,
-        };
-    }
-    public static LightType IntToLightType(int type)
-    {
-        return type switch
-        {
-            1 => LightType.Point,
-            2 => LightType.Directional,
-            _ => LightType.Spot,
-        };
-    }
-
     public enum NavDirEnum { UP, RIGHT, DOWN, LEFT }
     public struct NavDirSet
     {
@@ -89,6 +71,12 @@ public class Utils
             ModManager.ModStatusEnum.Unready => new(0, 0, 0, 0f),
             _ => new(.85f, .1f, .1f),
         };
+    }
+
+    public static void OpenLogLocations()
+    {
+        Application.OpenURL(Application.persistentDataPath);
+        Application.OpenURL(Paths.BepInExRootPath);
     }
 }
 

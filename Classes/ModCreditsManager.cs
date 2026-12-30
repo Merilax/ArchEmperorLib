@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -101,16 +102,20 @@ public static class ModCreditsManager
 			var bundleProvider = ModRegistry.GetBundles(guid);
 			if (bundleProvider != null)
 			{
-				GameObject bundleContainer = GameObject.Instantiate(Plugin.assets.LoadAsset<GameObject>("CreditBundleList"));
-				bundleContainer.transform.SetParent(creditsObject.transform);
+				GameObject bundleContainer = GameObject.Instantiate(Plugin.assets.LoadAsset<GameObject>("CreditBundleList"), creditsObject.transform);
+
+				Button folderBtn = bundleContainer.transform.Find("Header").GetChild(1).GetComponent<Button>();
+				if (ModRegistry.GetModRecord(guid, out var record) == true)
+					folderBtn.onClick.AddListener((Action)(static () => ModManager.OpenBundleFolder()));
+				else
+					folderBtn.gameObject.active = false;
 
 				var sampleRow = bundleContainer.transform.Find("VBox").Find("Row").gameObject;
 				Transform rowContainer = bundleContainer.transform.Find("VBox");
 
 				foreach (var bundle in bundleProvider())
 				{
-					var row = GameObject.Instantiate(sampleRow);
-					row.transform.SetParent(rowContainer);
+					var row = GameObject.Instantiate(sampleRow, rowContainer);
 					row.transform.GetChild(0).GetComponent<TextMeshProUGUI>().text = bundle.Name;
 					row.transform.GetChild(1).GetComponent<TextMeshProUGUI>().text = bundle.Version;
 					row.active = true;
